@@ -260,9 +260,14 @@
       return;
     }
     host.innerHTML = results.map((result) => {
+      const marks = {
+        match: '<span class="check-ok">✓ matches</span>',
+        close: '<span class="check-close">≈ within 1%</span>',
+        differs: '<span class="check-diff">≠ differs</span>',
+      };
       const rows = result.checks.map((check) => `<tr><td>${escapeHtml(check.measure)}</td>` +
         `<td>${fmtNumber(check.published)}</td><td>${fmtNumber(check.computed)}</td>` +
-        `<td>${check.ok ? '<span class="check-ok">✓ matches</span>' : '<span class="check-diff">≠ differs</span>'}</td></tr>`)
+        `<td>${marks[check.status] || (check.ok ? marks.match : marks.differs)}</td></tr>`)
         .join("");
       return `<p><a href="${escapeHtml(result.source)}">${monthName(result.period)} press notice</a></p>` +
         `<table class="data"><thead><tr><th>Measure</th><th>Published</th><th>WaitLens</th><th></th></tr></thead>` +

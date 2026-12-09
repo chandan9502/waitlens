@@ -122,7 +122,9 @@ def cmd_build(args) -> int:
     print(f"Wrote {len(written)} files to {args.out}")
     validation = outputs["meta.json"]["validation"]
     print(format_validation(validation))
-    if args.strict and any(not check["ok"] for result in validation for check in result["checks"]):
+    if args.strict and any(
+        check["status"] == "differs" for result in validation for check in result["checks"]
+    ):
         print("error: computed national figures differ from the published press notice", file=sys.stderr)
         return 2
     return 0

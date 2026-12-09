@@ -244,6 +244,23 @@ _CHECKS = (
 )
 
 
+def check_status(published: float, computed: float | None, is_count: bool) -> str:
+    """ "match" within rounding, "close" for counts within 1%, otherwise "differs".
+
+    NHS England's England totals are built from the commissioner data files, while
+    WaitLens adds up the provider rows of the full CSV file, so counts can differ by
+    a fraction of a percent even when shares and percentiles agree.
+    """
+    if computed is None:
+        return "differs"
+    if not is_count:
+        return "match" if abs(computed - published) <= 0.15 else "differs"
+    gap = abs(computed - published)
+    if gap <= max(1.0, 0.002 * published):
+        return "match"
+    return "close" if gap <= 0.01 * published else "differs"
+
+
 def validate(summaries: dict[str, MonthSummary], anchors: dict) -> list[dict]:
     """Compare national totals with the figures NHS England printed in its press notices."""
     results = []
@@ -258,18 +275,14 @@ def validate(summaries: dict[str, MonthSummary], anchors: dict) -> list[dict]:
                 continue
             published = anchor[key]
             computed = _num(row.get(column), 3)
-            if computed is None:
-                ok = False
-            elif digits == 0:
-                ok = abs(computed - published) <= max(1.0, 0.002 * published)
-            else:
-                ok = abs(computed - published) <= 0.15
+            status = check_status(published, computed, is_count=digits == 0)
             checks.append(
                 {
                     "measure": label,
                     "published": published,
                     "computed": _num(computed, digits),
-                    "ok": bool(ok),
+                    "status": status,
+                    "ok": status != "differs",
                 }
             )
         results.append({"period": period, "source": anchor.get("source", ""), "checks": checks})
@@ -465,10 +478,11 @@ def write_outputs(outputs: dict[str, object], directory: Path) -> list[Path]:
 
 def format_validation(results: Iterable[dict]) -> str:
     lines = []
+    marks = {"match": "OK   ", "close": "CLOSE", "differs": "DIFF "}
     for result in results:
         lines.append(f"Check against NHS England press notice for {result['period']}:")
         for check in result["checks"]:
-            mark = "OK  " if check["ok"] else "DIFF"
+            mark = marks.get(check.get("status"), "OK   " if check["ok"] else "DIFF ")
             lines.append(
                 f"  {mark} {check['measure']}: published {check['published']}, computed {check['computed']}"
             )

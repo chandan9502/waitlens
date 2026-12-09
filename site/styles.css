@@ -162,6 +162,7 @@ select:disabled { opacity: 0.55; }
 .method-grid p, .method-grid li { color: var(--ink-2); font-size: 16px; }
 .method-grid h3 { margin-top: 18px; }
 .check-ok { color: var(--good-text); font-weight: 600; }
+.check-close { color: var(--ink-2); font-weight: 600; }
 .check-diff { color: var(--ink); font-weight: 600; }
 
 /* Footer */

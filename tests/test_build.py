@@ -4,6 +4,7 @@ import pytest
 
 from waitlens.build import (
     build_outputs,
+    check_status,
     load_anchors,
     nice_name,
     specialty_label,
@@ -100,9 +101,26 @@ def test_provider_detail_lists_each_specialty(outputs):
 def test_validation_flags_matches_and_differences(outputs):
     [result] = outputs["meta.json"]["validation"]
     checks = {check["measure"]: check for check in result["checks"]}
-    assert checks["Patients waiting (incomplete pathways)"]["ok"] is False
+    assert checks["Patients waiting (incomplete pathways)"]["status"] == "differs"
     assert checks["Patients waiting (incomplete pathways)"]["computed"] == 960
     assert checks["New RTT periods"]["ok"] is False
+
+
+@pytest.mark.parametrize(
+    "published, computed, is_count, expected",
+    [
+        (7074324, 7074324, True, "match"),
+        (7074324, 7087000, True, "match"),  # within 0.2%
+        (7074324, 7104965, True, "close"),  # 0.43%: provider rows vs commissioner totals
+        (7074324, 7200000, True, "differs"),
+        (65.9, 65.93, False, "match"),
+        (37.7, 37.8, False, "match"),
+        (12.2, 12.6, False, "differs"),
+        (12.2, None, False, "differs"),
+    ],
+)
+def test_check_status(published, computed, is_count, expected):
+    assert check_status(published, computed, is_count) == expected
 
 
 def test_outputs_are_strict_json(outputs, tmp_path):

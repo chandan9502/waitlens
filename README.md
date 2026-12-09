@@ -52,6 +52,22 @@ flowchart LR
 5. Every build recomputes England's totals and compares them with the figures printed in NHS England's statistical press notices. The comparison is printed in the workflow summary and shown on the site.
 6. The site is static HTML, CSS and JavaScript with hand-drawn SVG charts. The only request it makes outside GitHub Pages is the postcode lookup, which goes to postcodes.io and is not stored.
 
+## Checked against the published figures
+
+Every build recomputes England's figures and compares them with the numbers printed in NHS England's statistical press notices. For September 2026 (the [press notice of 12 November 2026](https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/11/Sep26-RTT-SPN-publication-PDF-391K-ojyW5x.pdf)):
+
+| Measure | Published | WaitLens |
+| --- | ---: | ---: |
+| Share waiting 18 weeks or less | 65.9% | 65.9% |
+| Median wait | 12.2 weeks | 12.2 weeks |
+| 92nd percentile wait | 37.7 weeks | 37.8 weeks |
+| Pathways waiting | 7,074,324 | 7,104,965 (+0.4%) |
+| Completed admitted pathways | 310,574 | 311,798 (+0.4%) |
+| Completed non-admitted pathways | 1,292,093 | 1,295,843 (+0.3%) |
+| New RTT periods | 1,896,640 | 1,903,415 (+0.4%) |
+
+The shares and percentiles match, which checks the band parsing and interpolation. The counts are slightly higher in every specialty because NHS England builds its England totals from the commissioner data files (its data pages say to use those for England-level figures), while WaitLens adds up the provider rows of the full CSV file. The checks for March and June 2026 show the same pattern.
+
 ## Run it yourself
 
 ```bash
