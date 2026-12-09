@@ -9,6 +9,8 @@ WaitLens turns NHS England's monthly referral-to-treatment (RTT) statistics into
 [![CI](https://github.com/chandan9502/waitlens/actions/workflows/ci.yml/badge.svg)](https://github.com/chandan9502/waitlens/actions/workflows/ci.yml)
 [![Data and site](https://github.com/chandan9502/waitlens/actions/workflows/data.yml/badge.svg)](https://github.com/chandan9502/waitlens/actions/workflows/data.yml)
 
+![The WaitLens home page with England's waiting-time figures and the trend against the 18-week targets](docs/home.png)
+
 ## Why
 
 At the end of September 2026, NHS England's provider returns counted 7,074,324 pathways waiting to start consultant-led treatment. 65.9% had waited 18 weeks or less, against a constitutional standard of 92%; the median wait was 12.2 weeks and 8% had waited longer than 37.7 weeks ([NHS England press notice, 12 November 2026](https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/11/Sep26-RTT-SPN-publication-PDF-391K-ojyW5x.pdf)). The government has committed to [restoring the 92% standard by March 2029](https://fullfact.org/government-tracker/cut-waiting-times-18-week-standard/), with a [national target of 70% for 2026/27](https://nhsproviders.org/resources/on-the-day-briefing-medium-term-planning-framework-2026-2029).
