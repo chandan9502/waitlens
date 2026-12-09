@@ -35,7 +35,7 @@ A strip chart shows how much waits vary between providers for the chosen special
 
 ```mermaid
 flowchart LR
-  A[NHS England RTT pages<br/>monthly Full CSV ZIPs] -->|discover + download| B[GitHub Actions<br/>monthly schedule]
+  A[NHS England statistics site<br/>REST API + monthly ZIPs] -->|discover + download| B[GitHub Actions<br/>monthly schedule]
   B --> C[waitlens build<br/>Python + pandas]
   C -->|aggregate commissioners,<br/>estimate percentiles| D[Static JSON]
   C -->|check national totals| E[Published press<br/>notice figures]
@@ -45,7 +45,7 @@ flowchart LR
   H -->|user's postcode| I[postcodes.io]
 ```
 
-1. `waitlens.discover` reads NHS England's yearly RTT pages and finds each month's "Full CSV data file" ZIP, preferring revised files.
+1. `waitlens.discover` finds each month's "Full CSV data file" ZIP, preferring revised files. NHS England's HTML pages ask automated clients to complete a browser challenge, so it reads the yearly RTT pages through the site's public WordPress REST API instead, and uses the media API for older months. The ZIP files themselves are downloaded directly.
 2. `waitlens.rtt` reads a month, maps each "RTT Part Type" to waiting, admitted, non-admitted or new, and adds the commissioner rows together so each number describes the provider.
 3. `waitlens.bands` estimates medians and 92nd percentiles by linear interpolation inside the one-week band that contains them. The vectorised version is tested against a scalar reference implementation.
 4. `waitlens.build` assembles 25 months of series, pools completed pathways over the latest three months, locates providers through the NHS Organisation Data Service and postcodes.io, and writes one JSON file per specialty.

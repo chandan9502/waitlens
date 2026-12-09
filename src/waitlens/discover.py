@@ -1,9 +1,10 @@
 """Find the monthly "Full CSV data file" downloads published by NHS England.
 
 The statistics site is WordPress. Its HTML pages ask automated clients to pass a
-browser challenge, but its public media API and the files themselves are served
-directly, so WaitLens lists the ZIP files through the API and only falls back to
-reading the yearly HTML pages if the API finds nothing.
+browser challenge, but its public REST API and the files themselves are served
+directly. WaitLens therefore reads each yearly RTT page's content through the
+REST API, adds older months listed by the media API, and only falls back to the
+HTML pages if neither finds anything.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from urllib.parse import urljoin
 
 YEAR_PAGE = "https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/rtt-data-{year}/"
 MEDIA_API = "https://www.england.nhs.uk/statistics/wp-json/wp/v2/media"
+PAGES_API = "https://www.england.nhs.uk/statistics/wp-json/wp/v2/pages"
 
 _MONTH_ABBR = {
     "jan": 1,
@@ -152,18 +154,52 @@ def discover_media(session, pages: int = 10) -> dict[str, str]:
     return parse_media_items(items)
 
 
+def discover_pages_api(session, years: int, today: dt.date) -> tuple[dict[str, str], list[str]]:
+    """Read each yearly RTT page's content through the REST API and collect its ZIP links."""
+    links: dict[str, str] = {}
+    notes: list[str] = []
+    for year in financial_years(today, years):
+        slug = f"rtt-data-{year}"
+        try:
+            response = session.get(PAGES_API, params={"slug": slug, "_fields": "id,link,content"}, timeout=60)
+        except Exception as exc:  # one year failing should not hide the others
+            notes.append(f"{PAGES_API}?slug={slug}: {exc}")
+            continue
+        if response.status_code != 200:
+            notes.append(f"{PAGES_API}?slug={slug}: HTTP {response.status_code}")
+            continue
+        pages = response.json()
+        if not isinstance(pages, list) or not pages:
+            notes.append(f"{PAGES_API}?slug={slug}: no page")
+            continue
+        for page in pages:
+            content = page.get("content") if isinstance(page, dict) else None
+            html = content.get("rendered", "") if isinstance(content, dict) else ""
+            base = page.get("link") or YEAR_PAGE.format(year=year)
+            for period, link in parse_full_csv_links(html, base).items():
+                links.setdefault(period, link)
+    return links, notes
+
+
 def discover(session, years: int = 3, today: dt.date | None = None) -> dict[str, str]:
-    """Return {"YYYY-MM": zip_url}, oldest first, from the media API or else the yearly pages."""
-    notes = []
-    try:
-        links = discover_media(session)
-        if links:
-            return links
-        notes.append(f"{MEDIA_API}: no Full CSV data files listed")
-    except Exception as exc:  # fall back to the HTML pages
-        notes.append(f"{MEDIA_API}: {exc}")
+    """Return {"YYYY-MM": zip_url}, oldest first.
+
+    Recent months come from the yearly pages (read through the REST API); the
+    media API adds older months. The HTML pages are only tried if both are empty.
+    """
     today = today or dt.date.today()
-    links = {}
+    notes: list[str] = []
+    links: dict[str, str] = {}
+    try:
+        links.update(discover_media(session))
+    except Exception as exc:
+        notes.append(f"{MEDIA_API}: {exc}")
+    recent, page_notes = discover_pages_api(session, years, today)
+    notes.extend(page_notes)
+    links.update(recent)  # the yearly pages are the authority for the months they list
+    if links:
+        return dict(sorted(links.items()))
+    notes.append(f"{MEDIA_API}: no Full CSV data files listed")
     for year in financial_years(today, years):
         url = YEAR_PAGE.format(year=year)
         response = session.get(url, timeout=60)
