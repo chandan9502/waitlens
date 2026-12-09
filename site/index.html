@@ -83,6 +83,7 @@
             <label for="sort">Sort by</label>
             <select id="sort" name="sort">
               <option value="distance">Nearest first</option>
+              <option value="w">Largest waiting list</option>
               <option value="p18">Most seen within 18 weeks</option>
               <option value="md">Shortest median wait</option>
               <option value="a_md">Shortest wait for admitted treatment</option>
@@ -141,7 +142,7 @@
           <ul>
             <li><strong>Waiting now</strong>: pathways still waiting at the end of the month, the share waiting 18 weeks or less (the measure behind the 92% standard), the median wait so far, and the number waiting more than 52 weeks.</li>
             <li><strong>Recently treated</strong>: how long patients waited before treatment started, over the last three months combined so smaller services give steadier figures. "Admitted" treatment needs a hospital admission, such as an operation; "outpatient" treatment does not.</li>
-            <li>Medians and 92nd percentiles are estimated by linear interpolation inside the weekly band that contains them, the same approach NHS England describes. They are hidden when fewer than 20 pathways sit behind them.</li>
+            <li>Medians and 92nd percentiles are estimated by linear interpolation inside the weekly band that contains them, the same approach NHS England describes. They are hidden when fewer than 20 pathways sit behind them, and providers with fewer than 50 people waiting are listed after the rest when sorting by waits.</li>
           </ul>
         </div>
         <div>

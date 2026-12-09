@@ -62,21 +62,10 @@ TARGETS = [
 ]
 
 _UPPER_WORDS = {
-    "NHS",
-    "UK",
-    "BMI",
-    "ENT",
-    "PLC",
-    "LLP",
-    "GP",
-    "CIC",
-    "ISTC",
-    "BPAS",
-    "ICB",
-    "NHSFT",
-    "HCA",
-    "UCLH",
-}
+    "NHS", "UK", "BMI", "ENT", "PLC", "LLP", "GP", "CIC", "ISTC", "BPAS", "ICB", "NHSFT", "HCA",
+    "UCLH", "RSA", "HQ", "PPG", "MSK", "DHC", "SPA", "MRI", "CT", "ICS", "UCL", "IOW",
+}  # fmt: skip
+_NOT_ACRONYMS = {"ST", "LTD", "MR", "DR", "MRS", "MS"}
 _LOWER_WORDS = {"and", "of", "the", "for", "in", "on", "at", "upon", "with", "by"}
 
 
@@ -88,7 +77,8 @@ def nice_name(raw: str) -> str:
     words = []
     for index, word in enumerate(text.split(" ")):
         bare = word.strip("()[],.")
-        if bare in _UPPER_WORDS:
+        no_vowels = bare.isalpha() and len(bare) >= 2 and not set(bare) & set("AEIOUY")
+        if bare in _UPPER_WORDS or (no_vowels and bare not in _NOT_ACRONYMS):
             words.append(word)
             continue
         lower = word.lower()
@@ -113,9 +103,11 @@ def specialty_label(code: str, name: str) -> str:
     return " ".join(w if (i == 0 or w in keep) else w.lower() for i, w in enumerate(words))
 
 
-def provider_kind(code: str) -> str:
-    """NHS trusts have codes starting with R; most other RTT providers are independent sector."""
-    return "nhs" if code.upper().startswith("R") else "independent"
+def provider_kind(code: str, name: str = "") -> str:
+    """ "nhs" for NHS trusts (named "... NHS ... Trust", or a three-character R code), else "independent"."""
+    if "NHS" in name.upper().split():
+        return "nhs"
+    return "nhs" if len(code) == 3 and code.upper().startswith("R") and not name else "independent"
 
 
 def summarise(counts: np.ndarray, bands: list[Band]) -> dict[str, np.ndarray]:
@@ -413,7 +405,7 @@ def build_outputs(
         location = locations.get(code, {})
         total_key = (code, TOTAL)
         waiting = wide["n"].at[total_key, periods[-1]] if total_key in wide["n"].index else None
-        kind = provider_kind(code)
+        kind = provider_kind(code, name)
         providers.append(
             {
                 "code": code,

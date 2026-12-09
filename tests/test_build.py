@@ -7,6 +7,7 @@ from waitlens.build import (
     check_status,
     load_anchors,
     nice_name,
+    provider_kind,
     specialty_label,
     summarise_month,
     write_outputs,
@@ -24,6 +25,13 @@ PERIODS = ["2026-06", "2026-07", "2026-08", "2026-09"]
         ("NHS WEST YORKSHIRE INTEGRATED CARE BOARD", "NHS West Yorkshire Integrated Care Board"),
         ("WESTON-SUPER-MARE CLINIC", "Weston-Super-Mare Clinic"),
         ("Already Mixed Case", "Already Mixed Case"),
+        ("RSA (ATHENA SURGICAL CENTRE)", "RSA (Athena Surgical Centre)"),
+        ("PPG HOSPITALS - PLYMOUTH", "PPG Hospitals - Plymouth"),
+        (
+            "ST HELENS AND KNOWSLEY TEACHING HOSPITALS NHS TRUST",
+            "St Helens and Knowsley Teaching Hospitals NHS Trust",
+        ),
+        ("CORA HEALTH MSK LTD", "Cora Health MSK Ltd"),
     ],
 )
 def test_nice_name(raw, expected):
@@ -134,3 +142,16 @@ def test_bundled_press_notice_figures_load():
     anchors = load_anchors()
     assert anchors["2026-09"]["incomplete_total"] == 7074324
     assert anchors["2026-09"]["median_weeks"] == 12.2
+
+
+@pytest.mark.parametrize(
+    "code, name, expected",
+    [
+        ("RR8", "LEEDS TEACHING HOSPITALS NHS TRUST", "nhs"),
+        ("R2X4Y", "NEWCASTLE NEWMEDICA LTD", "independent"),
+        ("NT3", "SPIRE HEALTHCARE", "independent"),
+        ("RAE", "", "nhs"),
+    ],
+)
+def test_provider_kind(code, name, expected):
+    assert provider_kind(code, name) == expected

@@ -3,6 +3,7 @@
 (() => {
   const DATA = "data/";
   const MIN_N = 20; // fewer pathways than this: too few to estimate a median
+  const RANK_N = 50; // smaller waiting lists are listed after the others when ranking by waits
   const PAGE = 40;
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
     "October", "November", "December"];
@@ -17,7 +18,7 @@
     detail: null,
     origin: null,
     radius: 50,
-    sort: "p18",
+    sort: "w",
     measure: "md",
     showSmall: false,
     limit: PAGE,
@@ -293,13 +294,13 @@
     const code = params.get("s");
     if (code && state.meta.specialties.some((spec) => spec.code === code)) state.specCode = code;
     const sort = params.get("sort");
-    if (sort && ["p18", "md", "a_md", "n_md"].includes(sort)) state.sort = sort;
+    if (sort && ["w", "p18", "md", "a_md", "n_md"].includes(sort)) state.sort = sort;
   }
 
   function writeUrl() {
     const params = new URLSearchParams();
     if (state.specCode !== "C_999") params.set("s", state.specCode);
-    if (state.sort !== "p18" && state.sort !== "distance") params.set("sort", state.sort);
+    if (state.sort !== "w" && state.sort !== "distance") params.set("sort", state.sort);
     const query = params.toString();
     window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
   }
@@ -312,7 +313,7 @@
     $("#radius").value = String(state.radius);
     const distanceOption = $("#sort").querySelector('option[value="distance"]');
     distanceOption.disabled = !state.origin;
-    if (!state.origin && state.sort === "distance") state.sort = "p18";
+    if (!state.origin && state.sort === "distance") state.sort = "w";
     $("#sort").value = state.sort;
     for (const button of document.querySelectorAll(".seg")) {
       button.setAttribute("aria-pressed", String(button.dataset.measure === state.measure));
@@ -389,8 +390,11 @@
       if (state.origin && isNum(provider.lat) && !provider.multi_site) distance = miles(state.origin, provider);
       rows.push({
         ...row, provider, small, distance,
+        w_now: isNum(waiting) ? waiting : null,
         md_now: isNum(waiting) && waiting >= MIN_N ? last(row.md) : null,
         p18_now: isNum(waiting) && waiting > 0 ? last(row.p18) : null,
+        p18_rank: isNum(waiting) && waiting >= RANK_N ? last(row.p18) : null,
+        md_rank: isNum(waiting) && waiting >= RANK_N ? last(row.md) : null,
         a_md_ok: row.a_n >= MIN_N ? row.a_md : null,
         n_md_ok: row.n_n >= MIN_N ? row.n_md : null,
       });
@@ -409,8 +413,8 @@
     }
     const asc = (key) => (a, b) => (isNum(a[key]) ? a[key] : Infinity) - (isNum(b[key]) ? b[key] : Infinity);
     const desc = (key) => (a, b) => (isNum(b[key]) ? b[key] : -Infinity) - (isNum(a[key]) ? a[key] : -Infinity);
-    const sorters = { distance: asc("distance"), p18: desc("p18_now"), md: asc("md_now"), a_md: asc("a_md_ok"),
-      n_md: asc("n_md_ok") };
+    const sorters = { distance: asc("distance"), w: desc("w_now"), p18: desc("p18_rank"), md: asc("md_rank"),
+      a_md: asc("a_md_ok"), n_md: asc("n_md_ok") };
     list.sort((a, b) => sorters[state.sort](a, b) || a.provider.name.localeCompare(b.provider.name));
     return { list, hiddenNoLocation };
   }
